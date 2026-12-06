@@ -2177,9 +2177,9 @@
       SpeechFX.speak(questions[0].prompt);
       const focusInput = document.getElementById('typingFocusInput');
       focusInput.value = '';
-      // iPad等で自作タッチキーボード表示中に端末キーボードが二重に出るのを防ぐ
-      if (!touchKbVisible && !isTouchMobileDevice()) {
-        focusInput.focus();
+      // 自作タッチキーボードOFF時は、iPadを含めステージ開始タップと同時に即入力状態にする
+      if (!touchKbVisible) {
+        focusInput.focus({ preventScroll: true });
       }
 
       gameState.timerId = setInterval(() => {
@@ -2626,7 +2626,9 @@
       } else {
         showToast('これ以上のヒントはすべて表示済みだよ！');
       }
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      const focusInput = document.getElementById('typingFocusInput');
+      if (!touchKbVisible && focusInput) focusInput.focus({ preventScroll: true });
+      else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     });
 
     document.getElementById('btnReplaySpeech').addEventListener('click', () => {
@@ -2634,7 +2636,8 @@
         SpeechFX.speak(gameState.questions[gameState.qIndex]?.prompt, true);
       }
       const focusInput = document.getElementById('typingFocusInput');
-      if (focusInput) focusInput.focus();
+      if (!touchKbVisible && focusInput) focusInput.focus({ preventScroll: true });
+      else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     });
 
     document.getElementById('btnToggleResultReview').addEventListener('click', () => {
