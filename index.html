@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #FFFDF7;
@@ -895,6 +896,32 @@
       .tk-row { gap: 3px; }
     }
 
+    /* 成長グラフ画面 */
+    .chart-box {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+
+    .chart-card {
+      margin-bottom: 18px;
+    }
+
+    .chart-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--ink-soft);
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--bg);
+      border: 2px dashed #E2D6CB;
+      border-radius: 14px;
+      text-align: center;
+      padding: 16px;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -919,6 +946,7 @@
       </div>
       <nav class="nav-tabs" aria-label="メインナビゲーション">
         <button type="button" class="nav-tab active" data-tab="stages">ステージ選択</button>
+        <button type="button" class="nav-tab" data-tab="growth">📈 せいちょう</button>
         <button type="button" class="nav-tab" data-tab="ranking">スコア・ランキング</button>
         <button type="button" class="nav-tab" data-tab="players">プレイヤー変更</button>
       </nav>
@@ -966,6 +994,47 @@
         </div>
         <div id="reviewStageCard" style="margin-bottom:16px;"></div>
         <div id="stagesAccordion"></div>
+      </section>
+
+      <!-- 1.5. 成長グラフタブ -->
+      <section id="tab-growth" class="hidden">
+        <div class="hand-card chart-card" style="background:var(--pink-soft); padding:14px 18px;">
+          <div class="mode-switch-bar" style="margin-bottom:0;">
+            <h2 class="section-title" style="margin:0;">📈 せいちょうグラフ（過去90日分を自動保存）</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select id="growthFilterPlayer" style="border:2px solid var(--ink); border-radius:999px; padding:5px 12px; font-weight:700; background:var(--card);"></select>
+              <select id="growthFilterMode" style="border:2px solid var(--ink); border-radius:999px; padding:5px 12px; font-weight:700; background:var(--card);">
+                <option value="ALL">全モード</option>
+                <option value="normal">通常モード</option>
+                <option value="anki">暗記モード</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="hand-card chart-card">
+          <h3 class="section-title">🗓️ 過去3ヶ月の最高得点推移（1週間ごとの最高点）</h3>
+          <div class="chart-box">
+            <canvas id="chart3Months"></canvas>
+            <div id="empty3Months" class="chart-empty hidden">まだ過去3ヶ月のデータがありません。ステージを遊んでみよう！</div>
+          </div>
+        </div>
+
+        <div class="hand-card chart-card">
+          <h3 class="section-title">📅 過去1週間の最高得点推移（1日ごとの最高点）</h3>
+          <div class="chart-box">
+            <canvas id="chart7Days"></canvas>
+            <div id="empty7Days" class="chart-empty hidden">まだ過去1週間のデータがありません。ステージを遊んでみよう！</div>
+          </div>
+        </div>
+
+        <div class="hand-card chart-card">
+          <h3 class="section-title">🏃 過去30回のスコア推移</h3>
+          <div class="chart-box">
+            <canvas id="chartLast30"></canvas>
+            <div id="emptyLast30" class="chart-empty hidden">まだプレイ履歴がありません。ステージを遊んでみよう！</div>
+          </div>
+        </div>
       </section>
 
       <!-- 2. スコア・ランキングタブ -->
@@ -1596,6 +1665,37 @@
     let autoBackupTimerId = null;
     const AUTO_BACKUP_INTERVAL_MS = 15 * 60 * 1000;
     const MAX_BACKUP_GENERATIONS = 3;
+    const HISTORY_RETENTION_DAYS = 90;
+    const HISTORY_MAX_COUNT = 5000;
+    const growthCharts = { m3: null, d7: null, r30: null };
+
+    function parseHistoryTimestamp(h) {
+      if (!h || typeof h !== 'object') return NaN;
+      if (typeof h.ts === 'number' && Number.isFinite(h.ts)) return h.ts;
+      const s = String(h.date || '').trim();
+      const m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+      if (!m) return NaN;
+      return new Date(
+        Number(m[1]),
+        Number(m[2]) - 1,
+        Number(m[3]),
+        Number(m[4] || 0),
+        Number(m[5] || 0),
+        Number(m[6] || 0)
+      ).getTime();
+    }
+
+    function pruneOldHistory(list, nowMs = Date.now()) {
+      if (!Array.isArray(list)) return [];
+      const cutoff = nowMs - HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+      const kept = list.filter(h => {
+        if (!h || typeof h !== 'object') return false;
+        const t = parseHistoryTimestamp(h);
+        // 日時が解析できない古い互換データは除外せず残す、解析できれば90日以内のみ保持
+        return Number.isNaN(t) || t >= cutoff;
+      });
+      return kept.slice(0, HISTORY_MAX_COUNT);
+    }
     let currentRankingMode = 'normal';
     let gameState = null;
 
@@ -1674,12 +1774,23 @@
 
       const filterSelect = document.getElementById('historyFilterPlayer');
       filterSelect.innerHTML = '<option value="ALL">全員の履歴</option>';
+      const growthSel = document.getElementById('growthFilterPlayer');
+      if (growthSel) growthSel.innerHTML = '';
       PLAYERS.forEach(p => {
         const opt = document.createElement('option');
         opt.value = p;
         opt.textContent = p;
         filterSelect.appendChild(opt);
+        if (growthSel) {
+          const opt2 = document.createElement('option');
+          opt2.value = p;
+          opt2.textContent = p;
+          growthSel.appendChild(opt2);
+        }
       });
+      if (growthSel && currentPlayer && PLAYERS.includes(currentPlayer)) {
+        growthSel.value = currentPlayer;
+      }
     }
 
     function selectPlayer(name) {
@@ -1706,7 +1817,7 @@
         clearInterval(gameState.timerId);
         gameState = null;
       }
-      ['stages', 'ranking', 'players', 'game', 'result'].forEach(t => {
+      ['stages', 'growth', 'ranking', 'players', 'game', 'result'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -1714,6 +1825,7 @@
       });
 
       if (tabName === 'stages') renderStagesAccordion();
+      if (tabName === 'growth') renderGrowthCharts();
       if (tabName === 'ranking') renderRankingAndHistory();
     }
 
@@ -1907,6 +2019,175 @@
     }
 
     // =========================================================
+    // 6.5. 成長グラフ（過去3ヶ月週別・過去1週間日別・過去30回）
+    // =========================================================
+    function computeGrowthSeries(records, nowDate = new Date()) {
+      const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const todayStart = startOfDay(nowDate);
+      const DAY_MS = 24 * 60 * 60 * 1000;
+
+      // 1) 過去3ヶ月（直近13週間、7日区切りで最新週が今日まで）
+      const m3Labels = [];
+      const m3Values = [];
+      const WEEK_COUNT = 13;
+      const m3EndExclusive = todayStart + DAY_MS;
+      for (let w = WEEK_COUNT - 1; w >= 0; w--) {
+        const wEnd = m3EndExclusive - w * 7 * DAY_MS;
+        const wStart = wEnd - 7 * DAY_MS;
+        const dLabel = new Date(wStart);
+        m3Labels.push(`${dLabel.getMonth() + 1}/${dLabel.getDate()}〜`);
+        let best = null;
+        for (const r of records) {
+          if (r._ts >= wStart && r._ts < wEnd) {
+            if (best === null || r._score > best) best = r._score;
+          }
+        }
+        m3Values.push(best);
+      }
+
+      // 2) 過去1週間（直近7日間の日別最高点）
+      const d7Labels = [];
+      const d7Values = [];
+      for (let i = 6; i >= 0; i--) {
+        const dayStart = todayStart - i * DAY_MS;
+        const dayEnd = dayStart + DAY_MS;
+        const dObj = new Date(dayStart);
+        d7Labels.push(`${dObj.getMonth() + 1}/${dObj.getDate()}`);
+        let best = null;
+        for (const r of records) {
+          if (r._ts >= dayStart && r._ts < dayEnd) {
+            if (best === null || r._score > best) best = r._score;
+          }
+        }
+        d7Values.push(best);
+      }
+
+      // 3) 過去30回（古い順→新しい順）
+      const sortedDesc = [...records].sort((a, b) => b._ts - a._ts);
+      const last30 = sortedDesc.slice(0, 30).reverse();
+      const r30Labels = last30.map((r, idx) => `${idx + 1}回目`);
+      const r30Values = last30.map(r => r._score);
+      const r30Meta = last30;
+
+      return { m3Labels, m3Values, d7Labels, d7Values, r30Labels, r30Values, r30Meta };
+    }
+
+    function drawLineChart(key, canvasId, emptyId, labels, values, color, bgColor, tooltipCallback) {
+      const canvas = document.getElementById(canvasId);
+      const emptyEl = document.getElementById(emptyId);
+      if (!canvas || !emptyEl) return;
+
+      if (growthCharts[key]) {
+        growthCharts[key].destroy();
+        growthCharts[key] = null;
+      }
+
+      const hasData = values.some(v => v !== null && v !== undefined);
+      if (!hasData) {
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      if (typeof Chart === 'undefined') {
+        canvas.classList.add('hidden');
+        emptyEl.textContent = 'グラフの描画ライブラリを読み込めませんでした（インターネット接続を確認してください）。';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      growthCharts[key] = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'スコア',
+            data: values,
+            borderColor: color,
+            backgroundColor: bgColor,
+            borderWidth: 3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: '#FFFFFF',
+            pointBorderColor: color,
+            pointBorderWidth: 2.5,
+            tension: 0.25,
+            fill: true,
+            spanGaps: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: tooltipCallback || ((ctx) => `最高スコア: ${ctx.parsed.y}点`)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#5A4A42', font: { family: 'Zen Maru Gothic', weight: '700' } },
+              grid: { color: '#EFE5DA' }
+            },
+            x: {
+              ticks: { color: '#5A4A42', font: { family: 'Zen Maru Gothic', weight: '700' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderGrowthCharts() {
+      const selPlayer = document.getElementById('growthFilterPlayer');
+      const selMode = document.getElementById('growthFilterMode');
+      const targetPlayer = (selPlayer && selPlayer.value) || currentPlayer || PLAYERS[0];
+      const targetMode = (selMode && selMode.value) || 'ALL';
+
+      const records = pruneOldHistory(historyDB)
+        .filter(h => h.player === targetPlayer && (targetMode === 'ALL' || h.mode === targetMode))
+        .map(h => ({
+          ...h,
+          _ts: parseHistoryTimestamp(h),
+          _score: Number.isFinite(Number(h.score)) ? Number(h.score) : 0
+        }))
+        .filter(h => !Number.isNaN(h._ts));
+
+      const series = computeGrowthSeries(records, new Date());
+
+      drawLineChart(
+        'm3', 'chart3Months', 'empty3Months',
+        series.m3Labels, series.m3Values,
+        '#E85D75', 'rgba(255, 181, 194, 0.28)',
+        (ctx) => `週間ベスト: ${ctx.parsed.y}点`
+      );
+      drawLineChart(
+        'd7', 'chart7Days', 'empty7Days',
+        series.d7Labels, series.d7Values,
+        '#36A67D', 'rgba(168, 230, 207, 0.30)',
+        (ctx) => `その日のベスト: ${ctx.parsed.y}点`
+      );
+      drawLineChart(
+        'r30', 'chartLast30', 'emptyLast30',
+        series.r30Labels, series.r30Values,
+        '#6C8AE4', 'rgba(189, 224, 254, 0.30)',
+        (ctx) => {
+          const item = series.r30Meta[ctx.dataIndex];
+          if (!item) return `スコア: ${ctx.parsed.y}点`;
+          const mLabel = item.mode === 'anki' ? '暗記' : '通常';
+          return `${item._score}点（${item.date} / ${mLabel} / 正答率${item.accuracy}%）`;
+        }
+      );
+    }
+
+    // =========================================================
     // 7. スコア・ランキング・履歴 & JSON入出力
     // =========================================================
     function renderRankingAndHistory() {
@@ -1976,11 +2257,13 @@
     function createBackupPayload() {
       const now = new Date();
       const label = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const prunedHist = pruneOldHistory(historyDB, now.getTime());
       return {
         savedAt: label,
         exportedAt: now.toISOString(),
+        retentionDays: HISTORY_RETENTION_DAYS,
         scores: JSON.parse(JSON.stringify(scoresDB)),
-        history: JSON.parse(JSON.stringify(historyDB)),
+        history: JSON.parse(JSON.stringify(prunedHist)),
         mistakes: JSON.parse(JSON.stringify(mistakesDB))
       };
     }
@@ -2403,6 +2686,7 @@
       const now = new Date();
       const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       historyDB.unshift({
+        ts: now.getTime(),
         date: dateStr,
         player: currentPlayer,
         stageId: stId,
@@ -2411,7 +2695,7 @@
         score: totalScore,
         accuracy
       });
-      if (historyDB.length > 300) historyDB = historyDB.slice(0, 300);
+      historyDB = pruneOldHistory(historyDB, now.getTime());
       safeSetStorage(STORAGE_KEYS.history, historyDB);
 
       // 結果画面の描画
@@ -2511,6 +2795,8 @@
     });
 
     document.getElementById('historyFilterPlayer').addEventListener('change', renderRankingAndHistory);
+    document.getElementById('growthFilterPlayer').addEventListener('change', renderGrowthCharts);
+    document.getElementById('growthFilterMode').addEventListener('change', renderGrowthCharts);
 
     function syncAudioControlsUI() {
       const soundLabel = SoundFX.enabled ? '🔊 効果音ON' : '🔇 効果音OFF';
@@ -2676,8 +2962,10 @@
     });
 
     document.getElementById('btnExportScores').addEventListener('click', () => {
+      historyDB = pruneOldHistory(historyDB);
       const payload = {
         exportedAt: new Date().toISOString(),
+        retentionDays: HISTORY_RETENTION_DAYS,
         scores: scoresDB,
         history: historyDB,
         mistakes: mistakesDB
@@ -2723,18 +3011,23 @@
               scoresDB = cleanScores;
             }
             if (Array.isArray(parsed.history)) {
-              historyDB = parsed.history
+              const sanitized = parsed.history
                 .filter(h => h && typeof h === 'object')
-                .slice(0, 300)
-                .map(h => ({
-                  date: String(h.date || ''),
-                  player: PLAYERS.includes(h.player) ? h.player : 'ゲスト',
-                  stageId: String(h.stageId || ''),
-                  stageTitle: String(h.stageTitle || ''),
-                  mode: h.mode === 'anki' ? 'anki' : 'normal',
-                  score: Number.isFinite(Number(h.score)) ? Number(h.score) : 0,
-                  accuracy: Number.isFinite(Number(h.accuracy)) ? Number(h.accuracy) : 0
-                }));
+                .map(h => {
+                  const rec = {
+                    date: String(h.date || ''),
+                    player: PLAYERS.includes(h.player) ? h.player : 'ゲスト',
+                    stageId: String(h.stageId || ''),
+                    stageTitle: String(h.stageTitle || ''),
+                    mode: h.mode === 'anki' ? 'anki' : 'normal',
+                    score: Number.isFinite(Number(h.score)) ? Number(h.score) : 0,
+                    accuracy: Number.isFinite(Number(h.accuracy)) ? Number(h.accuracy) : 0
+                  };
+                  const parsedTs = parseHistoryTimestamp(h);
+                  if (!Number.isNaN(parsedTs)) rec.ts = parsedTs;
+                  return rec;
+                });
+              historyDB = pruneOldHistory(sanitized);
             }
             if (parsed.mistakes && typeof parsed.mistakes === 'object' && !Array.isArray(parsed.mistakes)) {
               const cleanMistakes = {};
@@ -2768,7 +3061,8 @@
     // アプリ起動
     window.addEventListener('DOMContentLoaded', async () => {
       scoresDB = safeGetStorage(STORAGE_KEYS.scores, {});
-      historyDB = safeGetStorage(STORAGE_KEYS.history, []);
+      historyDB = pruneOldHistory(safeGetStorage(STORAGE_KEYS.history, []));
+      safeSetStorage(STORAGE_KEYS.history, historyDB);
       mistakesDB = safeGetStorage(STORAGE_KEYS.mistakes, {});
       if (!mistakesDB || typeof mistakesDB !== 'object' || Array.isArray(mistakesDB)) mistakesDB = {};
       autoBackupsDB = safeGetStorage(STORAGE_KEYS.autoBackups, []);
