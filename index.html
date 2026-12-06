@@ -37,6 +37,10 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      touch-action: manipulation;
+    }
+
     body {
       margin: 0;
       font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
@@ -45,12 +49,21 @@
       background-size: 22px 22px;
       color: var(--ink);
       min-height: 100vh;
+      min-height: 100dvh;
       line-height: 1.6;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    button, input, select {
+    button, input, select, label {
       font-family: inherit;
       color: inherit;
+      touch-action: manipulation;
+    }
+
+    @media (pointer: coarse) {
+      input[type="text"], select {
+        font-size: 16px !important;
+      }
     }
 
     .container {
@@ -85,14 +98,30 @@
       text-decoration: none;
     }
 
-    .hand-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 0 var(--ink);
+    .hand-btn {
+      min-height: 44px;
     }
 
-    .hand-btn:active:not(:disabled) {
+    @media (hover: hover) {
+      .hand-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 0 var(--ink);
+      }
+      .btn-pink:hover:not(:disabled) { background: var(--pink); }
+      .btn-mint:hover:not(:disabled) { background: var(--mint); }
+      .btn-yellow:hover:not(:disabled) { background: var(--yellow); }
+      .btn-lavender:hover:not(:disabled) { background: var(--lavender); }
+      .btn-blue:hover:not(:disabled) { background: var(--blue); }
+    }
+
+    .hand-btn:active:not(:disabled),
+    .nav-tab:active,
+    .acc-subject-header:active,
+    .acc-unit-header:active,
+    .acc-stage-header:active,
+    .player-card-btn:active {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 var(--ink);
+      opacity: 0.9;
     }
 
     .hand-btn:disabled {
@@ -101,15 +130,10 @@
     }
 
     .btn-pink { background: var(--pink-soft); }
-    .btn-pink:hover:not(:disabled) { background: var(--pink); }
     .btn-mint { background: var(--mint-soft); }
-    .btn-mint:hover:not(:disabled) { background: var(--mint); }
     .btn-yellow { background: var(--yellow-soft); }
-    .btn-yellow:hover:not(:disabled) { background: var(--yellow); }
     .btn-lavender { background: var(--lavender-soft); }
-    .btn-lavender:hover:not(:disabled) { background: var(--lavender); }
     .btn-blue { background: var(--blue-soft); }
-    .btn-blue:hover:not(:disabled) { background: var(--blue); }
 
     /* ヘッダー・ナビ */
     .app-header {
@@ -147,6 +171,7 @@
     }
 
     .nav-tab {
+      min-height: 44px;
       background: var(--card);
       border: 2.5px solid var(--ink);
       border-radius: 999px;
@@ -661,7 +686,7 @@
       border: 2px solid var(--ink);
       border-radius: 999px;
       background: var(--bg);
-      font-size: 0.95rem;
+      font-size: 16px;
       text-align: center;
     }
 
@@ -802,6 +827,74 @@
       cursor: pointer;
     }
 
+    /* タッチパネル用オンスクリーンキーボード */
+    .touch-kb-wrap {
+      margin-top: 14px;
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 8px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .tk-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .tk-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .tk-key {
+      flex: 1;
+      max-width: 48px;
+      min-width: 26px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 var(--ink);
+      font-weight: 900;
+      font-size: 1rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.06s ease, background-color 0.1s ease;
+    }
+
+    .tk-key:active, .tk-key.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+      background: var(--pink-soft);
+    }
+
+    .tk-key.hint {
+      background: var(--yellow);
+      border-color: #E85D75;
+    }
+
+    .tk-key.wide {
+      max-width: 96px;
+      font-size: 0.82rem;
+      background: var(--blue-soft);
+    }
+
+    .tk-key.wide.active {
+      background: var(--mint);
+    }
+
+    @media (max-width: 480px) {
+      .tk-key { height: 40px; font-size: 0.9rem; gap: 3px; }
+      .tk-row { gap: 3px; }
+    }
+
     .hidden {
       display: none !important;
     }
@@ -871,6 +964,7 @@
             <span id="volumeValStage" style="min-width:34px; text-align:right;">80%</span>
           </div>
         </div>
+        <div id="reviewStageCard" style="margin-bottom:16px;"></div>
         <div id="stagesAccordion"></div>
       </section>
 
@@ -910,11 +1004,17 @@
 
         <div class="hand-card">
           <div class="mode-switch-bar">
-            <h2 class="section-title" style="margin:0;">💾 自動バックアップ（過去3世代）</h2>
-            <button type="button" id="btnManualBackup" class="hand-btn btn-mint" style="padding:6px 14px; font-size:0.82rem;">＋ 今すぐ保存</button>
+            <h2 class="section-title" style="margin:0;">💾 自動バックアップ（過去3世代＆自動DL）</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button type="button" id="btnManualBackup" class="hand-btn btn-mint" style="padding:6px 14px; font-size:0.82rem;">＋ 今すぐ保存</button>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; background:var(--yellow-soft); border:2px solid var(--ink); border-radius:999px; padding:5px 12px; cursor:pointer;">
+                <input type="checkbox" id="chkAutoDownload" checked />
+                <span>PCへ自動ダウンロード</span>
+              </label>
+            </div>
           </div>
           <p style="font-size:0.82rem; color:var(--ink-soft); margin-top:0;">
-            起動時・15分ごと・ページを閉じる際に最新バックアップと比較し、新しいデータがあるときだけブラウザ内へ自動保存します（最新3世代を保持し、古い世代は自動削除）。
+            起動時と15分ごとに前回の保存内容と比較し、新しいデータがあるときだけブラウザ内へ3世代保存＋ダウンロードフォルダへ自動保存します（同じデータの重複DLはしません）。終了時はブラウザ内に保存し、次回起動時に自動DLします。
           </p>
           <div id="autoBackupList"></div>
         </div>
@@ -952,6 +1052,7 @@
         <div class="sound-bar" aria-label="サウンド設定（プレイ画面）">
           <div class="sound-bar-controls">
             <button type="button" id="btnToggleSound" class="hand-btn btn-mint" style="padding:5px 12px; font-size:0.8rem;">🔊 効果音ON</button>
+            <button type="button" id="btnToggleTouchKb" class="hand-btn btn-lavender" style="padding:5px 12px; font-size:0.8rem;">⌨️ タッチキー</button>
             <button type="button" id="btnToggleSpeech" class="hand-btn btn-blue" style="padding:5px 12px; font-size:0.8rem;">🗣️ 読上ON</button>
             <select id="selectVoiceStyle" title="声のトーンをえらぶ" style="border:2px solid var(--ink); border-radius:999px; padding:4px 8px; font-size:0.78rem; font-weight:700; background:var(--pink-soft); cursor:pointer;">
               <option value="cute">🎀 かわいい声</option>
@@ -997,11 +1098,17 @@
           <div id="qKanaLine" class="q-kana-line"></div>
           <div id="qRomajiGuide" class="romaji-guide"></div>
           <div id="qAnkiMask" class="anki-mask hidden">暗記モード：ガイドなし！思い出してタイプしよう</div>
+          <div id="ankiHintWrap" class="hidden" style="margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px;">
+            <button type="button" id="btnAnkiHint" class="hand-btn btn-yellow" style="padding:6px 14px; font-size:0.84rem;">💡 1文字ヒント（-100点）</button>
+            <span id="ankiHintText" style="font-size:0.88rem; font-weight:700; color:#D96B27;"></span>
+          </div>
 
           <div class="mobile-input-bar">
-            <input type="text" id="typingFocusInput" placeholder="ここをタップしてキーボード入力（半角英数）" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <input type="text" id="typingFocusInput" placeholder="キーボード入力（外付け／端末キーボード用）" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" />
           </div>
         </div>
+
+        <div id="touchKeyboardWrap" class="touch-kb-wrap hidden" aria-label="タッチパネル用キーボード"></div>
       </section>
 
       <!-- 5. ゲーム結果画面 -->
@@ -1079,7 +1186,11 @@
       speech: 'mochi_typing_speech_enabled',
       voiceStyle: 'mochi_typing_voice_style',
       volume: 'mochi_typing_volume',
-      autoBackups: 'mochi_typing_auto_backups_v1'
+      autoBackups: 'mochi_typing_auto_backups_v1',
+      autoDownload: 'mochi_typing_auto_download_v1',
+      lastDlFp: 'mochi_typing_last_dl_fp_v1',
+      touchKb: 'mochi_typing_touch_kb_v1',
+      mistakes: 'mochi_typing_mistakes_v1'
     };
 
     const PLAYER_THEMES = {
@@ -1446,7 +1557,8 @@
       speak(text, force = false) {
         if (!this.supported || (!this.enabled && !force) || !text) return;
         try {
-          window.speechSynthesis.cancel();
+          const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+          if (wasSpeaking) window.speechSynthesis.cancel();
           const preset = VOICE_STYLES[this.style] || VOICE_STYLES.cute;
           const utter = new SpeechSynthesisUtterance(String(text));
           utter.lang = 'ja-JP';
@@ -1455,7 +1567,13 @@
           utter.volume = Math.min(1, Math.max(0, masterVolume));
           if (!this.jaVoice) this.loadVoices();
           if (this.jaVoice) utter.voice = this.jaVoice;
-          window.speechSynthesis.speak(utter);
+          if (wasSpeaking && isTouchMobileDevice()) {
+            setTimeout(() => {
+              try { window.speechSynthesis.speak(utter); } catch {}
+            }, 40);
+          } else {
+            window.speechSynthesis.speak(utter);
+          }
         } catch {
           // ignore
         }
@@ -1473,6 +1591,7 @@
     let currentPlayer = null;
     let scoresDB = {}; // { [stageId]: { [player]: { normal: number, anki: number } } }
     let historyDB = []; // [{ date, player, stageId, stageTitle, mode, score, accuracy }]
+    let mistakesDB = {}; // { [player]: { [qKey]: number } }
     let autoBackupsDB = []; // 最新3世代 [{ savedAt, scores, history }]
     let autoBackupTimerId = null;
     const AUTO_BACKUP_INTERVAL_MS = 15 * 60 * 1000;
@@ -1606,7 +1725,87 @@
       return (typeof val === 'number' && Number.isFinite(val)) ? val : null;
     }
 
+    function getQuestionKey(q) {
+      return String(q.id || q.answer || '');
+    }
+
+    function recordQuestionResult(q, hadMiss) {
+      if (!currentPlayer || !q) return;
+      const key = getQuestionKey(q);
+      if (!key) return;
+      if (!mistakesDB[currentPlayer]) mistakesDB[currentPlayer] = {};
+      const cur = Number(mistakesDB[currentPlayer][key]) || 0;
+      if (hadMiss) {
+        mistakesDB[currentPlayer][key] = cur + 1;
+      } else if (cur > 0) {
+        const next = cur - 1;
+        if (next <= 0) delete mistakesDB[currentPlayer][key];
+        else mistakesDB[currentPlayer][key] = next;
+      }
+      safeSetStorage(STORAGE_KEYS.mistakes, mistakesDB);
+    }
+
+    function buildReviewStageForCurrentPlayer() {
+      const pMap = mistakesDB?.[currentPlayer] || {};
+      const allQs = [];
+      (appData.stages || []).forEach(st => {
+        (st.questions || []).forEach(q => {
+          const cnt = Number(pMap[getQuestionKey(q)]) || 0;
+          if (cnt > 0) {
+            allQs.push({ ...q, _missCount: cnt, priority: Math.min(5, 2 + cnt) });
+          }
+        });
+      });
+      allQs.sort((a, b) => b._missCount - a._missCount);
+      return {
+        id: '__review_stage__',
+        subject: '復習',
+        unit: '苦手克服',
+        title: '🔥 苦手克服！復習ステージ',
+        description: 'これまでタイプミスした問題だけを集めた専用ステージ。ノーミスでクリアすると苦手リストから卒業できるよ！',
+        questions: allQs
+      };
+    }
+
+    function renderReviewStageCard() {
+      const wrap = document.getElementById('reviewStageCard');
+      if (!wrap) return;
+      const reviewStage = buildReviewStageForCurrentPlayer();
+      const count = reviewStage.questions.length;
+      if (count === 0) {
+        wrap.innerHTML = `
+          <div class="hand-card" style="background:var(--mint-soft); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-weight:900; font-size:1rem;">🌟 苦手克服！復習ステージ</div>
+              <div style="font-size:0.84rem; color:var(--ink-soft); font-weight:700;">いまのところ苦手問題はありません！ミスした問題がここに自動でたまるよ。</div>
+            </div>
+          </div>`;
+        return;
+      }
+      const bestNormal = getBestScore('__review_stage__', currentPlayer, 'normal');
+      const bestAnki = getBestScore('__review_stage__', currentPlayer, 'anki');
+      wrap.innerHTML = `
+        <div class="hand-card" style="background:var(--pink-soft); padding:16px 18px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <div style="font-weight:900; font-size:1.1rem;">🔥 苦手克服！復習ステージ <span class="badge" style="background:var(--yellow); margin-left:6px;">${count}問</span></div>
+            <div style="font-size:0.82rem; font-weight:700; color:var(--ink-soft);">
+              通常ベスト: <b>${bestNormal !== null ? bestNormal + '点' : '-'}</b> ／ 暗記ベスト: <b>${bestAnki !== null ? bestAnki + '点' : '-'}</b>
+            </div>
+          </div>
+          <p style="margin:0 0 12px; font-size:0.86rem; color:var(--ink-soft); font-weight:500;">
+            ${escapeHtml(reviewStage.description)}
+          </p>
+          <div class="stage-actions">
+            <button type="button" id="btnPlayReviewNormal" class="hand-btn btn-mint">🌱 通常モードで復習</button>
+            <button type="button" id="btnPlayReviewAnki" class="hand-btn btn-lavender">🌙 暗記モードで復習</button>
+          </div>
+        </div>`;
+      wrap.querySelector('#btnPlayReviewNormal').addEventListener('click', () => startGame(reviewStage, 'normal'));
+      wrap.querySelector('#btnPlayReviewAnki').addEventListener('click', () => startGame(reviewStage, 'anki'));
+    }
+
     function renderStagesAccordion() {
+      renderReviewStageCard();
       const container = document.getElementById('stagesAccordion');
       container.innerHTML = '';
 
@@ -1781,7 +1980,8 @@
         savedAt: label,
         exportedAt: now.toISOString(),
         scores: JSON.parse(JSON.stringify(scoresDB)),
-        history: JSON.parse(JSON.stringify(historyDB))
+        history: JSON.parse(JSON.stringify(historyDB)),
+        mistakes: JSON.parse(JSON.stringify(mistakesDB))
       };
     }
 
@@ -1807,22 +2007,57 @@
       return getDataFingerprint(scoresDB, historyDB) !== getDataFingerprint(latest.scores, latest.history);
     }
 
-    function runAutoBackup(isManual = false, reason = 'auto') {
-      if (!isManual && !hasNewDataComparedToLatestBackup()) {
-        return false;
-      }
-      const snap = createBackupPayload();
-      snap.reason = reason;
-      autoBackupsDB.unshift(snap);
-      if (autoBackupsDB.length > MAX_BACKUP_GENERATIONS) {
-        autoBackupsDB = autoBackupsDB.slice(0, MAX_BACKUP_GENERATIONS);
-      }
-      safeSetStorage(STORAGE_KEYS.autoBackups, autoBackupsDB);
-      renderAutoBackups();
-      if (isManual) {
-        showToast('バックアップを保存したよ！（最新3世代まで保持）');
-      }
+    function formatDownloadFilename() {
+      const d = new Date();
+      const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const hms = `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
+      return `typing_backup_${ymd}_${hms}.json`;
+    }
+
+    function maybeDownloadNewData(snap, force = false) {
+      const savedAutoDl = safeGetStorage(STORAGE_KEYS.autoDownload, null);
+      const autoDlEnabled = savedAutoDl !== null ? Boolean(savedAutoDl) : !isTouchMobileDevice();
+      if (!autoDlEnabled && !force) return false;
+      const fp = getDataFingerprint(snap.scores, snap.history);
+      const lastFp = safeGetStorage(STORAGE_KEYS.lastDlFp, '');
+      if (!force && fp === lastFp) return false;
+      triggerJsonDownload(snap, formatDownloadFilename());
+      safeSetStorage(STORAGE_KEYS.lastDlFp, fp);
       return true;
+    }
+
+    function runAutoBackup(isManual = false, reason = 'auto') {
+      const canDownloadNow = (reason === 'startup' || reason === 'timer' || reason === 'manual');
+      const hasAnyData = Object.keys(scoresDB || {}).length > 0 || (Array.isArray(historyDB) && historyDB.length > 0);
+      const hasDiffFromBackup = hasNewDataComparedToLatestBackup();
+
+      let saved = false;
+      let snap = null;
+      if (isManual || hasDiffFromBackup) {
+        snap = createBackupPayload();
+        snap.reason = reason;
+        autoBackupsDB.unshift(snap);
+        if (autoBackupsDB.length > MAX_BACKUP_GENERATIONS) {
+          autoBackupsDB = autoBackupsDB.slice(0, MAX_BACKUP_GENERATIONS);
+        }
+        safeSetStorage(STORAGE_KEYS.autoBackups, autoBackupsDB);
+        renderAutoBackups();
+        saved = true;
+      } else if (hasAnyData && Array.isArray(autoBackupsDB) && autoBackupsDB.length > 0) {
+        snap = autoBackupsDB[0];
+      }
+
+      let downloaded = false;
+      if (canDownloadNow && snap && hasAnyData) {
+        downloaded = maybeDownloadNewData(snap, isManual);
+      }
+
+      if (isManual) {
+        showToast(downloaded ? 'バックアップを保存＆ダウンロードしたよ！' : 'バックアップを保存したよ！');
+      } else if (downloaded) {
+        showToast('新しいスコア記録を自動ダウンロードしたよ！');
+      }
+      return saved || downloaded;
     }
 
     function renderAutoBackups() {
@@ -1856,8 +2091,10 @@
           showConfirmModal('バックアップの復元', `${bk.savedAt} のデータで現在のスコアと履歴を上書き復元しますか？`, () => {
             if (bk.scores && typeof bk.scores === 'object') scoresDB = JSON.parse(JSON.stringify(bk.scores));
             if (Array.isArray(bk.history)) historyDB = JSON.parse(JSON.stringify(bk.history));
+            if (bk.mistakes && typeof bk.mistakes === 'object') mistakesDB = JSON.parse(JSON.stringify(bk.mistakes));
             safeSetStorage(STORAGE_KEYS.scores, scoresDB);
             safeSetStorage(STORAGE_KEYS.history, historyDB);
+            safeSetStorage(STORAGE_KEYS.mistakes, mistakesDB);
             renderRankingAndHistory();
             showToast('バックアップから復元したよ！');
           });
@@ -1923,6 +2160,8 @@
         maxCombo: 0,
         correctKeys: 0,
         missKeys: 0,
+        currentQuestionMissed: false,
+        ankiHintReveal: 0,
         timeLeft: 90,
         timerId: null,
         finished: false
@@ -1938,7 +2177,10 @@
       SpeechFX.speak(questions[0].prompt);
       const focusInput = document.getElementById('typingFocusInput');
       focusInput.value = '';
-      focusInput.focus();
+      // iPad等で自作タッチキーボード表示中に端末キーボードが二重に出るのを防ぐ
+      if (!touchKbVisible && !isTouchMobileDevice()) {
+        focusInput.focus();
+      }
 
       gameState.timerId = setInterval(() => {
         if (!gameState || gameState.finished) return;
@@ -1997,14 +2239,99 @@
         guideEl.innerHTML = `<span class="romaji-typed">${escapeHtml(parts.typedRomaji)}</span><span class="romaji-current">${escapeHtml(parts.nextChar)}</span><span class="romaji-rest">${escapeHtml(parts.restRomaji)}</span>`;
         guideEl.classList.remove('hidden');
         ankiMask.classList.add('hidden');
+        document.getElementById('ankiHintWrap').classList.add('hidden');
       } else {
-        // 暗記モード：答え・ローマ字ガイド非表示、打った文字だけ表示
+        // 暗記モード：答え・ローマ字ガイド非表示、打った文字＋ヒント公開分だけ表示
         displayEl.classList.add('hidden');
-        const maskedRest = '●'.repeat(parts.restKana.length);
-        kanaEl.innerHTML = `<span class="q-kana-typed">${escapeHtml(parts.typedKana)}</span><span style="color:#CFC3B8;">${maskedRest}</span>`;
+        const revealCount = Math.min(gameState.ankiHintReveal || 0, parts.restKana.length);
+        const hintShown = parts.restKana.slice(0, revealCount);
+        const maskedRest = '●'.repeat(Math.max(0, parts.restKana.length - revealCount));
+        kanaEl.innerHTML =
+          `<span class="q-kana-typed">${escapeHtml(parts.typedKana)}</span>` +
+          (hintShown ? `<span style="color:#E85D75; background:var(--yellow); border-radius:6px; padding:0 4px;">${escapeHtml(hintShown)}</span>` : '') +
+          `<span style="color:#CFC3B8;">${maskedRest}</span>`;
         guideEl.classList.add('hidden');
         ankiMask.classList.remove('hidden');
+        const hintWrap = document.getElementById('ankiHintWrap');
+        const hintText = document.getElementById('ankiHintText');
+        hintWrap.classList.remove('hidden');
+        if (revealCount > 0 && parts.nextChar) {
+          hintText.textContent = `次のキー：「${parts.nextChar}」`;
+        } else {
+          hintText.textContent = '';
+        }
       }
+      updateTouchKeyboardHints(gameState.mode === 'normal' ? parts.nextChar : '');
+    }
+
+    let touchKbVisible = false;
+    let touchKbShift = false;
+    const TOUCH_KB_ROWS = [
+      ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+      ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '-'],
+      ['SHIFT', 'z', 'x', 'c', 'v', 'b', 'n', 'm', "'", 'SPACE']
+    ];
+
+    function renderTouchKeyboard() {
+      const wrap = document.getElementById('touchKeyboardWrap');
+      if (!wrap) return;
+      wrap.classList.toggle('hidden', !touchKbVisible);
+      const btn = document.getElementById('btnToggleTouchKb');
+      if (btn) btn.textContent = touchKbVisible ? '⌨️ タッチキーON' : '⌨️ タッチキーOFF';
+      if (!touchKbVisible) return;
+
+      wrap.innerHTML = '';
+      TOUCH_KB_ROWS.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'tk-row';
+        row.forEach(k => {
+          const keyBtn = document.createElement('button');
+          keyBtn.type = 'button';
+          keyBtn.className = 'tk-key';
+          if (k === 'SHIFT') {
+            keyBtn.classList.add('wide');
+            if (touchKbShift) keyBtn.classList.add('active');
+            keyBtn.textContent = '⇧ 大文字';
+            keyBtn.dataset.key = 'SHIFT';
+          } else if (k === 'SPACE') {
+            keyBtn.classList.add('wide');
+            keyBtn.textContent = '␣ 空白';
+            keyBtn.dataset.key = ' ';
+          } else {
+            const label = touchKbShift ? k.toUpperCase() : k;
+            keyBtn.textContent = label;
+            keyBtn.dataset.key = label;
+          }
+
+          keyBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (k === 'SHIFT') {
+              touchKbShift = !touchKbShift;
+              renderTouchKeyboard();
+              if (gameState && !gameState.finished) {
+                const p = gameState.matcher.getDisplayParts();
+                updateTouchKeyboardHints(gameState.mode === 'normal' ? p.nextChar : '');
+              }
+              return;
+            }
+            const ch = k === 'SPACE' ? ' ' : (touchKbShift ? k.toUpperCase() : k);
+            keyBtn.classList.add('pressed');
+            setTimeout(() => keyBtn.classList.remove('pressed'), 90);
+            processTypingChar(ch);
+          });
+          rowEl.appendChild(keyBtn);
+        });
+        wrap.appendChild(rowEl);
+      });
+    }
+
+    function updateTouchKeyboardHints(nextChar) {
+      if (!touchKbVisible) return;
+      const target = (nextChar || '').toLowerCase();
+      document.querySelectorAll('#touchKeyboardWrap .tk-key').forEach(btn => {
+        const k = (btn.dataset.key || '').toLowerCase();
+        btn.classList.toggle('hint', Boolean(target && k === target));
+      });
     }
 
     function processTypingChar(ch) {
@@ -2021,8 +2348,11 @@
         SoundFX.type(gameState.combo);
 
         if (gameState.matcher.isFinished()) {
+          recordQuestionResult(gameState.questions[gameState.qIndex], gameState.currentQuestionMissed);
           SoundFX.wordClear();
           gameState.qIndex++;
+          gameState.currentQuestionMissed = false;
+          gameState.ankiHintReveal = 0;
           if (gameState.qIndex >= gameState.questions.length) {
             finishGame(true);
             return;
@@ -2033,6 +2363,7 @@
         }
       } else {
         gameState.missKeys++;
+        gameState.currentQuestionMissed = true;
         gameState.combo = 0;
         gameState.score = Math.max(0, gameState.score - 50);
         SoundFX.miss();
@@ -2117,6 +2448,12 @@
     // =========================================================
     // 9. イベントリスナー登録
     // =========================================================
+    function isTouchMobileDevice() {
+      const ua = navigator.userAgent || '';
+      const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      return isIPadOS || /iPad|iPhone|iPod|Android/i.test(ua);
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -2129,6 +2466,10 @@
       if (!gameState || gameState.finished) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') return;
+      if (e.key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        e.preventDefault();
+        return;
+      }
       if (e.key.length === 1) {
         // 半角英数字・記号のみ処理
         if (/^[\x20-\x7E]$/.test(e.key)) {
@@ -2210,6 +2551,9 @@
       SoundFX.enabled = !SoundFX.enabled;
       safeSetStorage(STORAGE_KEYS.sound, SoundFX.enabled);
       syncAudioControlsUI();
+      const savedTouchKb = safeGetStorage(STORAGE_KEYS.touchKb, false);
+      touchKbVisible = savedTouchKb === true;
+      renderTouchKeyboard();
       if (SoundFX.enabled) SoundFX.type(5);
     }
 
@@ -2249,6 +2593,15 @@
     ['btnToggleSound', 'btnToggleSoundStage'].forEach(id => {
       document.getElementById(id).addEventListener('click', toggleSoundEnabled);
     });
+    document.getElementById('btnToggleTouchKb').addEventListener('click', () => {
+      touchKbVisible = !touchKbVisible;
+      safeSetStorage(STORAGE_KEYS.touchKb, touchKbVisible);
+      renderTouchKeyboard();
+      if (gameState && !gameState.finished) {
+        const p = gameState.matcher.getDisplayParts();
+        updateTouchKeyboardHints(gameState.mode === 'normal' ? p.nextChar : '');
+      }
+    });
     ['btnToggleSpeech', 'btnToggleSpeechStage'].forEach(id => {
       document.getElementById(id).addEventListener('click', toggleSpeechEnabled);
     });
@@ -2259,6 +2612,21 @@
       const el = document.getElementById(id);
       el.addEventListener('input', (e) => updateVolume(e.target.value, false));
       el.addEventListener('change', (e) => updateVolume(e.target.value, true));
+    });
+
+    document.getElementById('btnAnkiHint').addEventListener('click', () => {
+      if (!gameState || gameState.finished || gameState.mode !== 'anki') return;
+      const parts = gameState.matcher.getDisplayParts();
+      if (gameState.ankiHintReveal < parts.restKana.length) {
+        gameState.ankiHintReveal++;
+        gameState.score = Math.max(0, gameState.score - 100);
+        gameState.currentQuestionMissed = true;
+        SoundFX.playTone(740, 0.08, 'sine', 0.06);
+        renderGameUI();
+      } else {
+        showToast('これ以上のヒントはすべて表示済みだよ！');
+      }
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     });
 
     document.getElementById('btnReplaySpeech').addEventListener('click', () => {
@@ -2286,6 +2654,11 @@
       runAutoBackup(true, 'manual');
     });
 
+    document.getElementById('chkAutoDownload').addEventListener('change', (e) => {
+      safeSetStorage(STORAGE_KEYS.autoDownload, e.target.checked);
+      showToast(e.target.checked ? 'PCへの自動ダウンロードをONにしたよ' : 'PCへの自動ダウンロードをOFFにしたよ');
+    });
+
     // ブラウザ終了時・タブ切り替え時・ページ離脱時に差分があれば同期バックアップ
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
@@ -2303,7 +2676,8 @@
       const payload = {
         exportedAt: new Date().toISOString(),
         scores: scoresDB,
-        history: historyDB
+        history: historyDB,
+        mistakes: mistakesDB
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -2359,10 +2733,26 @@
                   accuracy: Number.isFinite(Number(h.accuracy)) ? Number(h.accuracy) : 0
                 }));
             }
+            if (parsed.mistakes && typeof parsed.mistakes === 'object' && !Array.isArray(parsed.mistakes)) {
+              const cleanMistakes = {};
+              for (const p of PLAYERS) {
+                const mMap = parsed.mistakes[p];
+                if (mMap && typeof mMap === 'object' && !Array.isArray(mMap)) {
+                  cleanMistakes[p] = {};
+                  for (const [qk, cnt] of Object.entries(mMap)) {
+                    if (qk === '__proto__' || qk === 'constructor' || qk === 'prototype') continue;
+                    const n = parseInt(cnt, 10);
+                    if (Number.isFinite(n) && n > 0) cleanMistakes[p][qk] = n;
+                  }
+                }
+              }
+              mistakesDB = cleanMistakes;
+              safeSetStorage(STORAGE_KEYS.mistakes, mistakesDB);
+            }
             safeSetStorage(STORAGE_KEYS.scores, scoresDB);
             safeSetStorage(STORAGE_KEYS.history, historyDB);
             renderRankingAndHistory();
-            showToast('スコア・履歴を読み込んだよ！');
+            showToast('スコア・履歴・苦手データを読み込んだよ！');
           });
         } catch {
           showToast('JSONファイルの読み込みに失敗しました');
@@ -2376,9 +2766,16 @@
     window.addEventListener('DOMContentLoaded', async () => {
       scoresDB = safeGetStorage(STORAGE_KEYS.scores, {});
       historyDB = safeGetStorage(STORAGE_KEYS.history, []);
+      mistakesDB = safeGetStorage(STORAGE_KEYS.mistakes, {});
+      if (!mistakesDB || typeof mistakesDB !== 'object' || Array.isArray(mistakesDB)) mistakesDB = {};
       autoBackupsDB = safeGetStorage(STORAGE_KEYS.autoBackups, []);
       if (!Array.isArray(autoBackupsDB)) autoBackupsDB = [];
-      // 起動時に最新バックアップと比較し、新しいデータがあれば即バックアップ
+      const defaultAutoDl = !isTouchMobileDevice();
+      const savedAutoDl = safeGetStorage(STORAGE_KEYS.autoDownload, null);
+      const effectiveAutoDl = savedAutoDl !== null ? Boolean(savedAutoDl) : defaultAutoDl;
+      const chkAutoDl = document.getElementById('chkAutoDownload');
+      if (chkAutoDl) chkAutoDl.checked = effectiveAutoDl;
+      // 起動時に最新バックアップと比較し、新しいデータがあれば即バックアップ＆自動DL
       runAutoBackup(false, 'startup');
       if (autoBackupTimerId) clearInterval(autoBackupTimerId);
       autoBackupTimerId = setInterval(() => runAutoBackup(false, 'timer'), AUTO_BACKUP_INTERVAL_MS);
