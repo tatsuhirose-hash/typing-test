@@ -736,6 +736,72 @@
       text-align: center;
     }
 
+    /* 音量・サウンドコントロールバー */
+    .sound-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--yellow-soft);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .sound-bar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .volume-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 8px;
+      background: var(--pink-soft);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--pink);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--pink);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -789,6 +855,22 @@
             きょうか ＞ たんげん ＞ ステージ をひらいてあそぼう！
           </div>
         </div>
+        <div class="sound-bar" aria-label="サウンド設定（ステージ選択画面）">
+          <div class="sound-bar-controls">
+            <button type="button" id="btnToggleSoundStage" class="hand-btn btn-mint" style="padding:5px 12px; font-size:0.8rem;">🔊 効果音ON</button>
+            <button type="button" id="btnToggleSpeechStage" class="hand-btn btn-blue" style="padding:5px 12px; font-size:0.8rem;">🗣️ 読上ON</button>
+            <select id="selectVoiceStyleStage" title="声のトーンをえらぶ" style="border:2px solid var(--ink); border-radius:999px; padding:4px 8px; font-size:0.78rem; font-weight:700; background:var(--pink-soft); cursor:pointer;">
+              <option value="cute">🎀 かわいい声</option>
+              <option value="gentle">🌸 やさしい声</option>
+              <option value="fast">⚡ ハキハキ</option>
+            </select>
+          </div>
+          <div class="volume-wrap">
+            <span>🔈 音量</span>
+            <input type="range" id="volumeSliderStage" class="volume-slider" min="0" max="100" value="80" aria-label="音量調節" />
+            <span id="volumeValStage" style="min-width:34px; text-align:right;">80%</span>
+          </div>
+        </div>
         <div id="stagesAccordion"></div>
       </section>
 
@@ -825,6 +907,17 @@
             <table id="historyTable"></table>
           </div>
         </div>
+
+        <div class="hand-card">
+          <div class="mode-switch-bar">
+            <h2 class="section-title" style="margin:0;">💾 自動バックアップ（過去3世代）</h2>
+            <button type="button" id="btnManualBackup" class="hand-btn btn-mint" style="padding:6px 14px; font-size:0.82rem;">＋ 今すぐ保存</button>
+          </div>
+          <p style="font-size:0.82rem; color:var(--ink-soft); margin-top:0;">
+            起動時・15分ごと・ページを閉じる際に最新バックアップと比較し、新しいデータがあるときだけブラウザ内へ自動保存します（最新3世代を保持し、古い世代は自動削除）。
+          </p>
+          <div id="autoBackupList"></div>
+        </div>
       </section>
 
       <!-- 3. プレイヤー変更タブ -->
@@ -851,9 +944,25 @@
             <span class="hud-label">スコア</span>
             <span id="hudScore" class="hud-val">0</span>
           </div>
-          <div class="hud-box" style="display:flex; align-items:center; justify-content:center; gap:8px;">
-            <button type="button" id="btnToggleSound" class="hand-btn btn-yellow" style="padding:6px 12px; font-size:0.82rem;">🔊 音ON</button>
-            <button type="button" id="btnQuitGame" class="hand-btn btn-pink" style="padding:6px 12px; font-size:0.82rem;">やめる</button>
+          <div class="hud-box" style="display:flex; align-items:center; justify-content:center;">
+            <button type="button" id="btnQuitGame" class="hand-btn btn-pink" style="padding:6px 14px; font-size:0.84rem;">やめる</button>
+          </div>
+        </div>
+
+        <div class="sound-bar" aria-label="サウンド設定（プレイ画面）">
+          <div class="sound-bar-controls">
+            <button type="button" id="btnToggleSound" class="hand-btn btn-mint" style="padding:5px 12px; font-size:0.8rem;">🔊 効果音ON</button>
+            <button type="button" id="btnToggleSpeech" class="hand-btn btn-blue" style="padding:5px 12px; font-size:0.8rem;">🗣️ 読上ON</button>
+            <select id="selectVoiceStyle" title="声のトーンをえらぶ" style="border:2px solid var(--ink); border-radius:999px; padding:4px 8px; font-size:0.78rem; font-weight:700; background:var(--pink-soft); cursor:pointer;">
+              <option value="cute">🎀 かわいい声</option>
+              <option value="gentle">🌸 やさしい声</option>
+              <option value="fast">⚡ ハキハキ</option>
+            </select>
+          </div>
+          <div class="volume-wrap">
+            <span>🔈 音量</span>
+            <input type="range" id="volumeSliderGame" class="volume-slider" min="0" max="100" value="80" aria-label="音量調節" />
+            <span id="volumeValGame" style="min-width:34px; text-align:right;">80%</span>
           </div>
         </div>
 
@@ -880,7 +989,10 @@
             <span id="gameModeBadge" class="badge" style="background:var(--mint-soft);">通常モード</span>
             <span id="gamePriorityBadge" class="badge" style="background:var(--yellow-soft);">重要度 ★★★★★</span>
           </div>
-          <p id="qPrompt" class="q-prompt">もんだいぶん</p>
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; max-width:740px;">
+            <p id="qPrompt" class="q-prompt" style="margin:0;">もんだいぶん</p>
+            <button type="button" id="btnReplaySpeech" class="hand-btn btn-blue" style="padding:4px 10px; font-size:0.78rem;" title="問題文をもういちど読み上げる">🔊 聞く</button>
+          </div>
           <div id="qDisplay" class="q-display-word">こたえ</div>
           <div id="qKanaLine" class="q-kana-line"></div>
           <div id="qRomajiGuide" class="romaji-guide"></div>
@@ -922,8 +1034,11 @@
           </div>
 
           <div id="resultReviewWrap" class="hidden" style="text-align:left; margin:18px 0;">
-            <h3 style="font-size:1rem; font-weight:900; margin-bottom:8px;">📌 今回でたもんだい・復習メモ</h3>
-            <div class="table-wrap">
+            <button type="button" id="btnToggleResultReview" class="hand-btn btn-yellow" style="width:100%; justify-content:space-between; border-radius:16px; padding:12px 18px;">
+              <span>📌 今回でたもんだい・復習メモ</span>
+              <span id="resultReviewArrow">▶ ひらく</span>
+            </button>
+            <div id="resultReviewBody" class="table-wrap hidden" style="margin-top:10px;">
               <table id="resultReviewTable"></table>
             </div>
           </div>
@@ -959,7 +1074,12 @@
     const STORAGE_KEYS = {
       player: 'mochi_typing_current_player',
       scores: 'mochi_typing_scores_v1',
-      history: 'mochi_typing_history_v1'
+      history: 'mochi_typing_history_v1',
+      sound: 'mochi_typing_sound_enabled',
+      speech: 'mochi_typing_speech_enabled',
+      voiceStyle: 'mochi_typing_voice_style',
+      volume: 'mochi_typing_volume',
+      autoBackups: 'mochi_typing_auto_backups_v1'
     };
 
     const PLAYER_THEMES = {
@@ -1234,6 +1354,8 @@
     // =========================================================
     // 3. Web Audio API（優しい打鍵音・ミス音・クリア音）
     // =========================================================
+    let masterVolume = 0.8;
+
     const SoundFX = {
       ctx: null,
       enabled: true,
@@ -1247,15 +1369,16 @@
         }
       },
       playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
-        if (!this.enabled) return;
+        if (!this.enabled || masterVolume <= 0) return;
         this.init();
         if (!this.ctx) return;
+        const scaled = Math.max(0.0015, gainVal * masterVolume * 1.4);
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.setValueAtTime(scaled, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -1279,6 +1402,70 @@
       }
     };
 
+    const VOICE_STYLES = {
+      cute:   { pitch: 1.35, rate: 1.12, sample: 'かわいい声にしたよ！いっしょにがんばろうね！' },
+      gentle: { pitch: 1.15, rate: 1.04, sample: 'やさしい声にしたよ。おちついてやってみよう。' },
+      fast:   { pitch: 1.22, rate: 1.28, sample: 'ハキハキ声にしたよ！どんどんいこう！' }
+    };
+
+    const SpeechFX = {
+      enabled: true,
+      style: 'cute',
+      supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+      jaVoice: null,
+      loadVoices() {
+        if (!this.supported) return;
+        try {
+          const voices = window.speechSynthesis.getVoices() || [];
+          const jaVoices = voices.filter(v => /^ja/i.test(v.lang));
+          // 男性ボイスを避け、自然でかわいらしい女性ボイスを優先順に選択
+          const femalePriority = [
+            /Nanami.*Natural|Nanami/i,
+            /Kyoko/i,
+            /O-Ren/i,
+            /Google 日本語|Google Japanese/i,
+            /Haruka|Ayumi|Sayaka|Mayu|Shiori|Aoi/i
+          ];
+          let picked = null;
+          for (const rx of femalePriority) {
+            picked = jaVoices.find(v => rx.test(v.name));
+            if (picked) break;
+          }
+          if (!picked) {
+            picked = jaVoices.find(v => !/Otoya|Hattori|Ichiro|Keita|Daichi|Naoki|Male/i.test(v.name)) || jaVoices[0] || null;
+          }
+          this.jaVoice = picked;
+        } catch {
+          this.jaVoice = null;
+        }
+      },
+      stop() {
+        if (!this.supported) return;
+        try { window.speechSynthesis.cancel(); } catch {}
+      },
+      speak(text, force = false) {
+        if (!this.supported || (!this.enabled && !force) || !text) return;
+        try {
+          window.speechSynthesis.cancel();
+          const preset = VOICE_STYLES[this.style] || VOICE_STYLES.cute;
+          const utter = new SpeechSynthesisUtterance(String(text));
+          utter.lang = 'ja-JP';
+          utter.rate = preset.rate;
+          utter.pitch = preset.pitch;
+          utter.volume = Math.min(1, Math.max(0, masterVolume));
+          if (!this.jaVoice) this.loadVoices();
+          if (this.jaVoice) utter.voice = this.jaVoice;
+          window.speechSynthesis.speak(utter);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    if (SpeechFX.supported) {
+      SpeechFX.loadVoices();
+      try { window.speechSynthesis.onvoiceschanged = () => SpeechFX.loadVoices(); } catch {}
+    }
+
     // =========================================================
     // 4. アプリ状態管理・LocalStorage
     // =========================================================
@@ -1286,6 +1473,10 @@
     let currentPlayer = null;
     let scoresDB = {}; // { [stageId]: { [player]: { normal: number, anki: number } } }
     let historyDB = []; // [{ date, player, stageId, stageTitle, mode, score, accuracy }]
+    let autoBackupsDB = []; // 最新3世代 [{ savedAt, scores, history }]
+    let autoBackupTimerId = null;
+    const AUTO_BACKUP_INTERVAL_MS = 15 * 60 * 1000;
+    const MAX_BACKUP_GENERATIONS = 3;
     let currentRankingMode = 'normal';
     let gameState = null;
 
@@ -1391,6 +1582,7 @@
     }
 
     function switchTab(tabName) {
+      SpeechFX.stop();
       if (gameState && gameState.timerId) {
         clearInterval(gameState.timerId);
         gameState = null;
@@ -1579,6 +1771,99 @@
         });
       }
       histTable.innerHTML = hHtml + '</tbody>';
+      renderAutoBackups();
+    }
+
+    function createBackupPayload() {
+      const now = new Date();
+      const label = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      return {
+        savedAt: label,
+        exportedAt: now.toISOString(),
+        scores: JSON.parse(JSON.stringify(scoresDB)),
+        history: JSON.parse(JSON.stringify(historyDB))
+      };
+    }
+
+    function triggerJsonDownload(payload, filename) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function getDataFingerprint(scores, history) {
+      return JSON.stringify({ scores: scores || {}, history: Array.isArray(history) ? history : [] });
+    }
+
+    function hasNewDataComparedToLatestBackup() {
+      const hasAnyData = Object.keys(scoresDB || {}).length > 0 || (Array.isArray(historyDB) && historyDB.length > 0);
+      if (!hasAnyData) return false;
+      if (!Array.isArray(autoBackupsDB) || autoBackupsDB.length === 0) return true;
+      const latest = autoBackupsDB[0];
+      return getDataFingerprint(scoresDB, historyDB) !== getDataFingerprint(latest.scores, latest.history);
+    }
+
+    function runAutoBackup(isManual = false, reason = 'auto') {
+      if (!isManual && !hasNewDataComparedToLatestBackup()) {
+        return false;
+      }
+      const snap = createBackupPayload();
+      snap.reason = reason;
+      autoBackupsDB.unshift(snap);
+      if (autoBackupsDB.length > MAX_BACKUP_GENERATIONS) {
+        autoBackupsDB = autoBackupsDB.slice(0, MAX_BACKUP_GENERATIONS);
+      }
+      safeSetStorage(STORAGE_KEYS.autoBackups, autoBackupsDB);
+      renderAutoBackups();
+      if (isManual) {
+        showToast('バックアップを保存したよ！（最新3世代まで保持）');
+      }
+      return true;
+    }
+
+    function renderAutoBackups() {
+      const wrap = document.getElementById('autoBackupList');
+      if (!wrap) return;
+      if (!Array.isArray(autoBackupsDB) || autoBackupsDB.length === 0) {
+        wrap.innerHTML = '<p style="color:var(--ink-soft); font-size:0.86rem; margin:6px 0 0;">まだ自動バックアップはありません（ページを開いて15分経つと自動で保存されます）。</p>';
+        return;
+      }
+      wrap.innerHTML = '';
+      autoBackupsDB.forEach((bk, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; border:2px solid var(--ink); border-radius:14px; background:var(--bg); margin-bottom:8px;';
+        const histCount = Array.isArray(bk.history) ? bk.history.length : 0;
+        row.innerHTML = `
+          <div style="font-size:0.88rem; font-weight:700;">
+            <span class="badge" style="background:var(--lavender-soft); margin-right:6px;">${idx + 1}世代前${idx === 0 ? '（最新）' : ''}</span>
+            <span>${escapeHtml(bk.savedAt)}</span>
+            <small style="color:var(--ink-soft); margin-left:6px;">履歴 ${histCount}件</small>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="hand-btn btn-yellow bk-dl-btn" style="padding:4px 12px; font-size:0.78rem;">⬇ JSON</button>
+            <button type="button" class="hand-btn btn-pink bk-restore-btn" style="padding:4px 12px; font-size:0.78rem;">🔄 復元</button>
+          </div>
+        `;
+        row.querySelector('.bk-dl-btn').addEventListener('click', () => {
+          triggerJsonDownload(bk, `typing_backup_gen${idx + 1}.json`);
+          showToast(`${idx + 1}世代目のバックアップをダウンロードしたよ！`);
+        });
+        row.querySelector('.bk-restore-btn').addEventListener('click', () => {
+          showConfirmModal('バックアップの復元', `${bk.savedAt} のデータで現在のスコアと履歴を上書き復元しますか？`, () => {
+            if (bk.scores && typeof bk.scores === 'object') scoresDB = JSON.parse(JSON.stringify(bk.scores));
+            if (Array.isArray(bk.history)) historyDB = JSON.parse(JSON.stringify(bk.history));
+            safeSetStorage(STORAGE_KEYS.scores, scoresDB);
+            safeSetStorage(STORAGE_KEYS.history, historyDB);
+            renderRankingAndHistory();
+            showToast('バックアップから復元したよ！');
+          });
+        });
+        wrap.appendChild(row);
+      });
     }
 
     // =========================================================
@@ -1650,6 +1935,7 @@
       modeBadge.style.background = mode === 'anki' ? 'var(--lavender-soft)' : 'var(--mint-soft)';
 
       renderGameUI();
+      SpeechFX.speak(questions[0].prompt);
       const focusInput = document.getElementById('typingFocusInput');
       focusInput.value = '';
       focusInput.focus();
@@ -1742,6 +2028,7 @@
             return;
           } else {
             gameState.matcher = new TypingMatcher(gameState.questions[gameState.qIndex]);
+            SpeechFX.speak(gameState.questions[gameState.qIndex].prompt);
           }
         }
       } else {
@@ -1761,6 +2048,7 @@
       if (!gameState || gameState.finished) return;
       gameState.finished = true;
       clearInterval(gameState.timerId);
+      SpeechFX.stop();
 
       const timeBonus = isCleared ? Math.max(0, gameState.timeLeft) * 200 : 0;
       const totalScore = gameState.score + timeBonus;
@@ -1812,8 +2100,12 @@
       document.getElementById('resMaxCombo').textContent = maxCombo;
 
       const revWrap = document.getElementById('resultReviewWrap');
+      const revBody = document.getElementById('resultReviewBody');
+      const revArrow = document.getElementById('resultReviewArrow');
       const revTable = document.getElementById('resultReviewTable');
       revWrap.classList.remove('hidden');
+      revBody.classList.add('hidden');
+      revArrow.textContent = '▶ ひらく';
       revTable.innerHTML = '<thead><tr><th class="left">問題</th><th class="left">答え</th><th class="left">よみ</th></tr></thead><tbody>' +
         usedQuestions.map(q => `<tr><td class="left">${escapeHtml(q.prompt)}</td><td class="left" style="font-weight:700;">${escapeHtml(q.display || q.answer)}</td><td class="left">${escapeHtml(q.answer)}</td></tr>`).join('') +
         '</tbody>';
@@ -1879,15 +2171,132 @@
 
     document.getElementById('historyFilterPlayer').addEventListener('change', renderRankingAndHistory);
 
-    document.getElementById('btnToggleSound').addEventListener('click', () => {
+    function syncAudioControlsUI() {
+      const soundLabel = SoundFX.enabled ? '🔊 効果音ON' : '🔇 効果音OFF';
+      ['btnToggleSound', 'btnToggleSoundStage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = soundLabel;
+      });
+
+      const speechLabel = !SpeechFX.supported ? '🗣️ 非対応' : (SpeechFX.enabled ? '🗣️ 読上ON' : '🔇 読上OFF');
+      ['btnToggleSpeech', 'btnToggleSpeechStage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = speechLabel;
+          if (!SpeechFX.supported) el.disabled = true;
+        }
+      });
+
+      ['selectVoiceStyle', 'selectVoiceStyleStage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = SpeechFX.style;
+          if (!SpeechFX.supported) el.disabled = true;
+        }
+      });
+
+      const pct = Math.round(masterVolume * 100);
+      ['volumeSliderGame', 'volumeSliderStage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = pct;
+      });
+      ['volumeValGame', 'volumeValStage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = pct + '%';
+      });
+    }
+
+    function toggleSoundEnabled() {
       SoundFX.enabled = !SoundFX.enabled;
-      document.getElementById('btnToggleSound').textContent = SoundFX.enabled ? '🔊 音ON' : '🔇 音OFF';
+      safeSetStorage(STORAGE_KEYS.sound, SoundFX.enabled);
+      syncAudioControlsUI();
+      if (SoundFX.enabled) SoundFX.type(5);
+    }
+
+    function toggleSpeechEnabled() {
+      SpeechFX.enabled = !SpeechFX.enabled;
+      safeSetStorage(STORAGE_KEYS.speech, SpeechFX.enabled);
+      syncAudioControlsUI();
+      if (!SpeechFX.enabled) {
+        SpeechFX.stop();
+      } else if (gameState && !gameState.finished) {
+        SpeechFX.speak(gameState.questions[gameState.qIndex]?.prompt);
+      }
+    }
+
+    function changeVoiceStyle(val) {
+      if (!VOICE_STYLES[val]) return;
+      SpeechFX.style = val;
+      safeSetStorage(STORAGE_KEYS.voiceStyle, val);
+      syncAudioControlsUI();
+      if (SpeechFX.enabled) {
+        SpeechFX.speak(VOICE_STYLES[val].sample, true);
+      }
+      const focusInput = document.getElementById('typingFocusInput');
+      if (gameState && !gameState.finished && focusInput) focusInput.focus();
+    }
+
+    function updateVolume(pct, playPreview = false) {
+      const clamped = Math.min(100, Math.max(0, Number(pct) || 0));
+      masterVolume = clamped / 100;
+      safeSetStorage(STORAGE_KEYS.volume, clamped);
+      syncAudioControlsUI();
+      if (playPreview && SoundFX.enabled && masterVolume > 0) {
+        SoundFX.type(8);
+      }
+    }
+
+    ['btnToggleSound', 'btnToggleSoundStage'].forEach(id => {
+      document.getElementById(id).addEventListener('click', toggleSoundEnabled);
+    });
+    ['btnToggleSpeech', 'btnToggleSpeechStage'].forEach(id => {
+      document.getElementById(id).addEventListener('click', toggleSpeechEnabled);
+    });
+    ['selectVoiceStyle', 'selectVoiceStyleStage'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => changeVoiceStyle(e.target.value));
+    });
+    ['volumeSliderGame', 'volumeSliderStage'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', (e) => updateVolume(e.target.value, false));
+      el.addEventListener('change', (e) => updateVolume(e.target.value, true));
+    });
+
+    document.getElementById('btnReplaySpeech').addEventListener('click', () => {
+      if (gameState && !gameState.finished) {
+        SpeechFX.speak(gameState.questions[gameState.qIndex]?.prompt, true);
+      }
+      const focusInput = document.getElementById('typingFocusInput');
+      if (focusInput) focusInput.focus();
+    });
+
+    document.getElementById('btnToggleResultReview').addEventListener('click', () => {
+      const body = document.getElementById('resultReviewBody');
+      const arrow = document.getElementById('resultReviewArrow');
+      const isClosed = body.classList.toggle('hidden');
+      arrow.textContent = isClosed ? '▶ ひらく' : '▼ とじる';
     });
 
     document.getElementById('btnQuitGame').addEventListener('click', () => {
       showConfirmModal('ゲームをやめる？', 'とちゅうのスコアは記録されません。ステージ選択にもどりますか？', () => {
         switchTab('stages');
       });
+    });
+
+    document.getElementById('btnManualBackup').addEventListener('click', () => {
+      runAutoBackup(true, 'manual');
+    });
+
+    // ブラウザ終了時・タブ切り替え時・ページ離脱時に差分があれば同期バックアップ
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        runAutoBackup(false, 'hidden');
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      runAutoBackup(false, 'exit');
+    });
+    window.addEventListener('beforeunload', () => {
+      runAutoBackup(false, 'exit');
     });
 
     document.getElementById('btnExportScores').addEventListener('click', () => {
@@ -1967,6 +2376,21 @@
     window.addEventListener('DOMContentLoaded', async () => {
       scoresDB = safeGetStorage(STORAGE_KEYS.scores, {});
       historyDB = safeGetStorage(STORAGE_KEYS.history, []);
+      autoBackupsDB = safeGetStorage(STORAGE_KEYS.autoBackups, []);
+      if (!Array.isArray(autoBackupsDB)) autoBackupsDB = [];
+      // 起動時に最新バックアップと比較し、新しいデータがあれば即バックアップ
+      runAutoBackup(false, 'startup');
+      if (autoBackupTimerId) clearInterval(autoBackupTimerId);
+      autoBackupTimerId = setInterval(() => runAutoBackup(false, 'timer'), AUTO_BACKUP_INTERVAL_MS);
+      const savedSound = safeGetStorage(STORAGE_KEYS.sound, true);
+      SoundFX.enabled = savedSound !== false;
+      const savedSpeech = safeGetStorage(STORAGE_KEYS.speech, true);
+      SpeechFX.enabled = savedSpeech !== false;
+      const savedStyle = safeGetStorage(STORAGE_KEYS.voiceStyle, 'cute');
+      SpeechFX.style = VOICE_STYLES[savedStyle] ? savedStyle : 'cute';
+      const savedVol = safeGetStorage(STORAGE_KEYS.volume, 80);
+      masterVolume = Math.min(100, Math.max(0, Number(savedVol))) / 100;
+      syncAudioControlsUI();
       const savedPlayer = safeGetStorage(STORAGE_KEYS.player, null);
 
       await loadAppData();
